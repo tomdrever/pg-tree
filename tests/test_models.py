@@ -7,7 +7,7 @@ from pg_tree.models import PGForest, PGRecord
 
 
 def make_record(id, pp=None, pn=None, vn=None, cl=None):
-    return PGRecord(id=id, pn=pn, vn=vn, cl=cl, pp=pp)
+    return PGRecord(id=id, name=pn, version=vn, command=cl, parent_id=pp)
 
 
 def test_linear_chain():
@@ -60,7 +60,7 @@ def test_cyclic_graph_raises():
 
 
 def test_display_name_uses_pn():
-    r = PGRecord(id="myid", pn="myname")
+    r = PGRecord(id="myid", name="myname")
     assert r.display_name == "myname"
 
 

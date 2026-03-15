@@ -1,12 +1,11 @@
-import subprocess
 import sys
-
-import pytest
+import subprocess
 
 from conftest import SIMPLE_SAM_HEADER, BRANCHING_SAM_HEADER
 
 
 def run_pg_tree(*args, stdin_text=None):
+    """ Test run pg-tree - builds command `python3 -m pg_tree.cli [args]` """
     result = subprocess.run(
         [sys.executable, "-m", "pg_tree.cli", *args],
         input=stdin_text,

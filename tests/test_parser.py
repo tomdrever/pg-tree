@@ -15,11 +15,11 @@ def test_parse_text_basic():
     records = parse_text(io.StringIO(text))
     assert len(records) == 2
     assert records[0].id == "bwa"
-    assert records[0].pn == "bwa"
-    assert records[0].vn == "0.7.17"
-    assert records[0].cl == "bwa mem ref.fa reads.fq"
-    assert records[0].pp is None
-    assert records[1].pp == "bwa"
+    assert records[0].name == "bwa"
+    assert records[0].version == "0.7.17"
+    assert records[0].command == "bwa mem ref.fa reads.fq"
+    assert records[0].parent_id is None
+    assert records[1].parent_id == "bwa"
 
 
 def test_parse_text_skips_non_pg():
@@ -38,10 +38,10 @@ def test_parse_text_optional_fields_default_none():
     assert len(records) == 1
     r = records[0]
     assert r.id == "minimal"
-    assert r.pn is None
-    assert r.vn is None
-    assert r.cl is None
-    assert r.pp is None
+    assert r.name is None
+    assert r.version is None
+    assert r.command is None
+    assert r.parent_id is None
 
 
 def test_detect_text(tmp_path):

@@ -1,7 +1,5 @@
-from __future__ import annotations
-
 import warnings
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from pg_tree.exceptions import CyclicPGGraphError
 
@@ -9,14 +7,14 @@ from pg_tree.exceptions import CyclicPGGraphError
 @dataclass
 class PGRecord:
     id: str
-    pn: str | None = None
-    vn: str | None = None
-    cl: str | None = None
-    pp: str | None = None
+    name: str | None = None
+    version: str | None = None
+    command: str | None = None
+    parent_id: str | None = None
 
     @property
     def display_name(self) -> str:
-        return self.pn if self.pn else self.id
+        return self.name if self.name else self.id
 
 
 class PGForest:
@@ -26,17 +24,17 @@ class PGForest:
         self._roots: list[str] = []
 
         for record in records:
-            if record.pp is None:
+            if record.parent_id is None:
                 self._roots.append(record.id)
-            elif record.pp not in self._records:
+            elif record.parent_id not in self._records:
                 warnings.warn(
-                    f"@PG record '{record.id}' references unknown PP '{record.pp}'; treating as root",
+                    f"@PG record '{record.id}' references unknown PP '{record.parent_id}'; treating as root",
                     UserWarning,
                     stacklevel=2,
                 )
                 self._roots.append(record.id)
             else:
-                self._children[record.pp].append(record.id)
+                self._children[record.parent_id].append(record.id)
 
         # Sort children for deterministic output
         for children in self._children.values():
@@ -63,7 +61,8 @@ class PGForest:
 
         for root_id in self._roots:
             dfs(root_id)
-        # catch floating cycles not reachable from any root
+
+        # Catch floating cycles not reachable from any root
         for node_id in self._records:
             dfs(node_id)
 

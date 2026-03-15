@@ -1,12 +1,13 @@
-from __future__ import annotations
-
 import sys
 from typing import IO, Literal
+
+import pysam
 
 from pg_tree.models import PGRecord
 
 
 def detect_input_type(path: str) -> Literal["pysam", "text"]:
+    """ Return 'pysam' or 'text' depending on magic bits of input file handle """
     if path == "-":
         return "text"
     with open(path, "rb") as fh:
@@ -21,59 +22,66 @@ def detect_input_type(path: str) -> Literal["pysam", "text"]:
 
 
 def parse_text(source: IO[str]) -> list[PGRecord]:
+    """ Split tab-separated lines of SAM/BAM/CRAM header text and
+     parse tags """
+
     records: list[PGRecord] = []
     for line in source:
         line = line.rstrip("\n\r")
+
         if not line.startswith("@PG"):
             continue
+
         fields = line.split("\t")
         tags: dict[str, str] = {}
         for f in fields[1:]:
             tag, _, value = f.partition(":")
             tags[tag] = value
+
         if "ID" not in tags:
             continue
+
         records.append(
             PGRecord(
                 id=tags["ID"],
-                pn=tags.get("PN"),
-                vn=tags.get("VN"),
-                cl=tags.get("CL"),
-                pp=tags.get("PP"),
+                name=tags.get("PN"),
+                version=tags.get("VN"),
+                command=tags.get("CL"),
+                parent_id=tags.get("PP"),
             )
         )
     return records
 
 
 def parse_pysam(path: str) -> list[PGRecord]:
-    try:
-        import pysam
-    except ImportError as exc:
-        raise ImportError(
-            "pysam is required to read BAM/CRAM files. "
-            "Install it with: pip install pysam"
-        ) from exc
-
+    """ Use pysam to read SAM/BAM/CRAM file headers and parse """
     with pysam.AlignmentFile(path, "rb") as af:
         pg_list = af.header.to_dict().get("PG", [])
 
     return [
         PGRecord(
             id=entry["ID"],
-            pn=entry.get("PN"),
-            vn=entry.get("VN"),
-            cl=entry.get("CL"),
-            pp=entry.get("PP"),
+            name=entry.get("PN"),
+            version=entry.get("VN"),
+            command=entry.get("CL"),
+            parent_id=entry.get("PP"),
         )
         for entry in pg_list
     ]
 
 
-def load_records(path: str) -> list[PGRecord]:
+def load_records(path: str | None) -> list[PGRecord]:
+    """ Read a list of `PGRecord` objects from a file handle or stdin"""
+    # Attempt to parse stdin
+    if path == "-" or path is None:
+        return parse_text(sys.stdin)
+
     input_type = detect_input_type(path)
+
     if input_type == "pysam":
         return parse_pysam(path)
-    if path == "-":
-        return parse_text(sys.stdin)
-    with open(path) as fh:
-        return parse_text(fh)
+    elif input_type == "text":
+        with open(path) as fh:
+            return parse_text(fh)
+    else:
+        raise ValueError(f"pg-tree: error parsing {path} - invalid input type {input_type}")

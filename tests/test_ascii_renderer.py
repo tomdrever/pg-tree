@@ -10,7 +10,7 @@ def make_forest(*specs):
         pn = spec[2] if len(spec) > 2 else None
         vn = spec[3] if len(spec) > 3 else None
         cl = spec[4] if len(spec) > 4 else None
-        records.append(PGRecord(id=id_, pp=pp, pn=pn, vn=vn, cl=cl))
+        records.append(PGRecord(id=id_, parent_id=pp, name=pn, version=vn, command=cl))
     return PGForest(records)
 
 
