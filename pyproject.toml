@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68", "setuptools-scm"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pg-tree"
+dynamic = ["version"]
+description = "Visualise @PG program chains in SAM/BAM/CRAM files"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pysam>=0.22",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "pytest-cov",
+    "ruff>=0.4",
+]
+
+[project.scripts]
+pg-tree = "pg_tree.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.dynamic]
+version = {attr = "pg_tree.__version__"}
+
+[tool.ruff]
+line-length = 100
